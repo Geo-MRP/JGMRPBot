@@ -26,17 +26,17 @@
         <dependency>
             <groupId>com.oracle.database.jdbc</groupId>
             <artifactId>ojdbc17</artifactId>
-            <version>23.26.3.0.0</version>
+            <version>23.26.4.0.0</version>
         </dependency>
         <dependency>
             <groupId>com.oracle.database.jdbc</groupId>
             <artifactId>ucp17</artifactId>
-            <version>23.26.3.0.0</version>
+            <version>23.26.4.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
-            <version>3.53.4.0</version>
+            <version>3.54.1.0</version>
         </dependency>
         <dependency>
             <groupId>org.json</groupId>
