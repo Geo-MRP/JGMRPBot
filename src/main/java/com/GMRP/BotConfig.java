@@ -47,11 +47,12 @@ public class BotConfig {
 	public void loadFromEnv() {
 		config = new JSONObject();
 		config.put("TOKEN", System.getenv("TOKEN"));
-		config.put("DB_TYPE", System.getenv("DB_TYPE")); // "oracle" or "sqlite"
+		config.put("DB_TYPE", System.getenv("DB_TYPE")); // "oracle", "postgresql", or "sqlite"
 		config.put("DB_SQLITE_PATH", System.getenv("DB_SQLITE_PATH")); // e.g. "data/database.db"
 		config.put("DB_USER", System.getenv("DB_USER"));
 		config.put("DB_PASSWORD", System.getenv("DB_PASSWORD"));
 		config.put("DB_CONNECT_STRING", System.getenv("DB_CONNECT_STRING")); // Oracle only
+		config.put("DB_URL", System.getenv("DB_URL")); // PostgreSQL JDBC URL
 	}
 
 	public String getToken() {
@@ -72,6 +73,10 @@ public class BotConfig {
 
 	public String getDbConnectString() {
 		return config.optString("DB_CONNECT_STRING", "");
+	}
+
+	public String getDbUrl() {
+		return config.optString("DB_URL", "");
 	}
 
 	public String getDbSqlitePath() {

@@ -79,9 +79,11 @@ Singleton that reads configuration from environment variables:
 | Variable | Purpose |
 |----------|---------|
 | `TOKEN` | Discord bot token |
-| `DB_TYPE` | `sqlite` (default) or `oracle` |
+| `DB_TYPE` | `sqlite` (default), `postgresql`, or `oracle` |
 | `DB_SQLITE_PATH` | Path to the local SQLite file |
-| `DB_USER` / `DB_PASSWORD` / `DB_CONNECT_STRING` | Oracle credentials |
+| `DB_USER` / `DB_PASSWORD` | PostgreSQL or Oracle credentials |
+| `DB_CONNECT_STRING` | Oracle connection string |
+| `DB_URL` | PostgreSQL JDBC URL |
 
 Most runtime values that used to live in environment variables (owner ID, server ID, bait channel) are now stored in the `CONFIG` table and queried at runtime.
 
@@ -90,8 +92,8 @@ Most runtime values that used to live in environment variables (owner ID, server
 Provides a single entry point for database access:
 
 - **`IDatabaseManager`** – interface used by the rest of the app (`getConfigKey()`, `testConnection()`, `close()`).
-- **`DatabaseManagerOracle`** / **`DatabaseManagerSQLite`** – concrete DB implementations.
-- **`DatabaseManagerFactory.create()`** – picks the implementation from `DB_TYPE` (Oracle vs SQLite).
+- **`DatabaseManagerOracle`**, **`DatabaseManagerPostgreSQL`**, and **`DatabaseManagerSQLite`** – concrete DB implementations.
+- **`DatabaseManagerFactory.create()`** – picks the implementation from `DB_TYPE` (Oracle, PostgreSQL, or SQLite).
 
 Callers depend only on the interface. That means that new interface methods must be added to the interface and implemented by the concrete implementations.
 
@@ -160,4 +162,3 @@ As the bot grows, the following areas are likely candidates for further structur
 ---
 
 When in doubt, look at the existing `/about` and Bot-bait modules – they represent the current preferred patterns.
-
