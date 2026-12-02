@@ -2,7 +2,7 @@
 
 ## Project overview
 
-JGMRPBot is a JDA-based Discord bot (Java 26, built with Maven) for the
+JGMRPBot is a JDA-based Discord bot (Java 27, built with Maven) for the
 GeoFS Military Roleplay Discord community. It follows a lightweight
 Model/View/Controller split: `core/` holds shared infrastructure (config,
 database, Git info), `features/` holds Controllers + Views for each
@@ -25,7 +25,7 @@ mvn clean install      # installs deps, formats-check, lints, tests, compiles
 mvn clean package      # builds target/JGMRPBot-x.x.x-jar-with-dependencies.jar
 ```
 
-Requires Java 26+ and Maven. The bot needs a `TOKEN` env var and a
+Requires Java 27+ and Maven. The bot needs a `TOKEN` env var and a
 configured database (SQLite for local dev, Oracle for production) —
 see `.env.example` and the README's "Setting up the Local Environment"
 section. This project does not use a `.env` loader; these must be real
