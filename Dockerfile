@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Stage 1: Build
 # -----------------------------------------------------------------------------
-FROM eclipse-temurin:26-jdk AS build
+FROM eclipse-temurin:27-jdk AS build
 
 WORKDIR /app
 
@@ -28,7 +28,7 @@ RUN mvn clean package -DskipTests -B
 # -----------------------------------------------------------------------------
 # Stage 2: Runtime
 # -----------------------------------------------------------------------------
-FROM eclipse-temurin:26-jre
+FROM eclipse-temurin:27-jre
 
 # Create a non-root user for security
 RUN groupadd --system bot && \

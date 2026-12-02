@@ -17,11 +17,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      # Install Java 26
-      - name: Set up JDK 26
+      # Install Java 27
+      - name: Set up JDK 27
         uses: actions/setup-java@v6
         with:
-          java-version: '26'
+          java-version: '27'
           distribution: 'temurin'
           cache: maven # This caches your dependencies so builds are blazingly fast
 
