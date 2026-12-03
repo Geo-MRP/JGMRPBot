@@ -15,6 +15,9 @@ public final class DatabaseManagerFactory {
 		if ("oracle".equals(dbType)) {
 			return new DatabaseManagerOracle();
 		}
+		if ("postgresql".equals(dbType) || "postgres".equals(dbType)) {
+			return new DatabaseManagerPostgreSQL();
+		}
 		// Default / fallback = SQLite
 		return new DatabaseManagerSQLite();
 	}

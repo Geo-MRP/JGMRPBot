@@ -2,7 +2,7 @@
 Copyright (C) 2026 NickFury001
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
-# Java GeoFS Military Roleplay Bot
+<h1 align="center">Java GeoFS Military Roleplay Bot</h1>
 
 <p align="center">
   <img src="./src/main/resources/assets/images/logo.png" width=30% height=30% />
@@ -10,6 +10,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 <p align="center">
   An open-source Java port of the original closed-source python-based GMRP Discord Bot.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Geo-MRP/JGMRPBot/actions"><img src="https://img.shields.io/github/actions/workflow/status/Geo-MRP/JGMRPBot/ci.yml?branch=develop&style=for-the-badge&logo=githubactions&logoColor=white" alt="Build Status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Geo-MRP/JGMRPBot?style=for-the-badge&color=blue" alt="License"></a>
+  <a href="https://www.oracle.com/java/technologies/downloads/"><img src="https://img.shields.io/badge/Java-27-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 27"></a>
 </p>
 
 ---
@@ -31,7 +37,7 @@ This repository aims to cover the Discord bot behavior of GMRPBot. That is, it's
 ### Initial Setup
 
 Before we get started, you'll need to set up your local environment and get the code from the repository.
-If you don't have [Java 26 or later](https://www.oracle.com/java/technologies/downloads/) and [Maven](https://maven.apache.org/install.html) installed, install those first. 
+If you don't have [Java 27 or later](https://www.oracle.com/java/technologies/downloads/) and [Maven](https://maven.apache.org/install.html) installed, install those first.
 
 Clone the repository:
 ```bash
@@ -49,9 +55,10 @@ To start off, you'll need to create a new Discord bot and invite it to your serv
 export TOKEN=<your_bot_token>
 ```
 
-This repository uses SQL to store data and communicate with external services. You'll have two options:
+This repository uses SQL to store data and communicate with external services. Choose a database type:
 - Use a local SQLite3 database (recommended). External services won't be available, but we'll have the DB schema and seed data available in src/main/resources/db/, which you can use to set up your local SQLite3 database.
-- Use a remote database (not recommended). This is intended for the actual release bot, which is hooked up to a paid Oracle SQL database, which is connected to multiple services which are not open-source.
+- Use PostgreSQL for a self-hosted server database, including deployments where multiple services need to share the database.
+- Oracle remains supported for deployments that use the existing Oracle database.
 
 To use a local SQLite3 database, create a .db file, apply the schema, and seed the data:
 ```bash
@@ -59,18 +66,31 @@ touch data/database.db
 sqlite3 data/database.db < src/main/resources/db/schema.sql
 sqlite3 data/database.db < src/main/resources/db/seed.sql
 ```
-And finally configure the Environment variables to point to that SQLite DB:
+And finally configure the environment variables to point to that SQLite DB:
 ```bash
 export DB_TYPE=SQLite
 export DB_SQLITE_PATH=data/database.db
 ```
 
-To use a remote database, configure the Environment variables to point to the Oracle SQL database:
+To use Oracle, configure the environment variables to point to the Oracle database:
 ```bash
 export DB_TYPE=Oracle
 export DB_USER=<your_db_username>
 export DB_PASSWORD=<your_db_password>
-export DB_CONNECTION_STRING=<your_oracle_connection_string>
+export DB_CONNECT_STRING=<your_oracle_connection_string>
+```
+
+To use PostgreSQL, create a database and apply the shared schema and seed data (replace the connection details as needed):
+```bash
+psql -h localhost -U <your_db_username> -d jgmrp -f src/main/resources/db/schema.sql
+psql -h localhost -U <your_db_username> -d jgmrp -f src/main/resources/db/seed.sql
+```
+Then configure the PostgreSQL connection:
+```bash
+export DB_TYPE=PostgreSQL
+export DB_URL=jdbc:postgresql://localhost:5432/jgmrp
+export DB_USER=<your_db_username>
+export DB_PASSWORD=<your_db_password>
 ```
 
 ### Running the Bot

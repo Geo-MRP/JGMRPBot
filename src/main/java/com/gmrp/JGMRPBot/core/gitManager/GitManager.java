@@ -18,7 +18,7 @@ public class GitManager {
 	private static final String BRANCH_UNKNOWN = "Unknown Branch";
 
 	public GitManager() throws GitManagerException {
-		this(GitManager.class.getResourceAsStream("git.properties"));
+		this(GitManager.class.getResourceAsStream("/git.properties"));
 	}
 
 	GitManager(InputStream inputStream) throws GitManagerException {
