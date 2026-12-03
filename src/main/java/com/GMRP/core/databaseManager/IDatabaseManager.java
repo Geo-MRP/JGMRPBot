@@ -5,8 +5,8 @@ package com.GMRP.core.databaseManager;
 import com.GMRP.core.databaseManager.exception.DatabaseManagerException;
 
 /**
- * Database access point. Implementations exist for Oracle (UCP) and SQLite.
- * Designed for constructor-based dependency injection.
+ * Database access point. Implementations exist for Oracle (UCP), PostgreSQL,
+ * and SQLite. Designed for constructor-based dependency injection.
  */
 public interface IDatabaseManager extends AutoCloseable {
 
@@ -16,7 +16,8 @@ public interface IDatabaseManager extends AutoCloseable {
 	boolean testConnection();
 
 	/**
-	 * Releases any resources (e.g. Oracle connection pool). No-op for SQLite.
+	 * Releases any resources (e.g. Oracle connection pool). No-op for PostgreSQL
+	 * and SQLite.
 	 */
 	@Override
 	void close();

@@ -65,4 +65,23 @@ public class DatabaseManagerFactoryTest {
 			assertInstanceOf(DatabaseManagerOracle.class, manager);
 		}
 	}
+
+	@Test
+	void create_shouldReturnPostgreSQLManagerForPostgreSQLConfig() throws DatabaseManagerException {
+		BotConfig config = mock(BotConfig.class);
+
+		when(config.getDbType()).thenReturn("postgresql");
+
+		try (MockedStatic<BotConfig> botConfig = mockStatic(BotConfig.class);
+				MockedConstruction<DatabaseManagerPostgreSQL> postgreSQLConstruction = mockConstruction(
+						DatabaseManagerPostgreSQL.class)) {
+
+			botConfig.when(BotConfig::getInstance)
+					.thenReturn(config);
+
+			IDatabaseManager manager = DatabaseManagerFactory.create();
+
+			assertInstanceOf(DatabaseManagerPostgreSQL.class, manager);
+		}
+	}
 }
