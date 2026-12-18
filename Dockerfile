@@ -21,6 +21,7 @@ RUN mvn dependency:go-offline -B
 
 # Copy the rest of the source
 COPY src/ src/
+COPY .git/ .git/
 
 # Build the fat JAR (skip tests for faster image builds; remove -DskipTests if you want them)
 RUN mvn clean package -DskipTests -B
