@@ -13,6 +13,7 @@ import com.gmrp.JGMRPBot.features.moderation.botBait.BotBaitEventController;
 import com.gmrp.JGMRPBot.features.aboutCommand.AboutCommandController;
 import com.gmrp.JGMRPBot.features.helpCommand.HelpCommandController;
 import com.gmrp.JGMRPBot.features.forcesCommand.ForceEmbedView;
+import com.gmrp.JGMRPBot.features.forcesCommand.ForceRoleSynchronizer;
 import com.gmrp.JGMRPBot.features.forcesCommand.ForcesCommandController;
 import com.gmrp.JGMRPBot.features.moderation.botBait.BotBaitView;
 import com.gmrp.JGMRPBot.features.aboutCommand.AboutEmbedView;
@@ -36,6 +37,7 @@ public class Main {
 
 	private GitManager gitManager;
 	private DatabaseManager databaseManager;
+	private ForceRoleSynchronizer forceRoleSynchronizer;
 
 	private final String version = VersionReader.getVersion();
 
@@ -78,6 +80,7 @@ public class Main {
 			}
 
 			pushCommandsToGuild(jda, guild);
+			forceRoleSynchronizer.synchronizeAll(guild);
 		} catch (InterruptedException e) {
 			LOGGER.error("JDA instance interrupted", e);
 			Thread.currentThread().interrupt();
@@ -126,7 +129,8 @@ public class Main {
 		slashCommands.add(new HelpCommandController(helpEmbedView));
 
 		ForceEmbedView forceEmbedView = new ForceEmbedView();
-		slashCommands.add(new ForcesCommandController(databaseManager, forceEmbedView));
+		forceRoleSynchronizer = new ForceRoleSynchronizer(databaseManager);
+		slashCommands.add(new ForcesCommandController(databaseManager, forceEmbedView, forceRoleSynchronizer));
 
 		for (SlashCommandController controller : slashCommands) {
 			builder.addEventListeners(controller); // Tell JDA to listen to them

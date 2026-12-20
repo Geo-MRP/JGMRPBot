@@ -79,7 +79,7 @@ Singleton that reads configuration from environment variables:
 | `DB_CONNECT_STRING` | Oracle connection string |
 | `DB_URL` | PostgreSQL JDBC URL |
 
-Most runtime values that used to live in environment variables (owner ID, server ID, bait channel) are stored in the `CONFIG` table and queried at runtime. `/forces` authorization reads `CABINET_ROLE_ID`, `CARTO_ROLE_ID`, and `DEV_ROLE_ID` from `CONFIG`.
+Most runtime values that used to live in environment variables (owner ID, server ID, bait channel) are stored in the `CONFIG` table and queried at runtime. `/forces` authorization reads `CABINET_ROLE_ID`, `CARTO_ROLE_ID`, and `DEV_ROLE_ID`; the role synchronizer also reads `NATION_LEADER_ROLE_ID` and `DELEGATE_ROLE_ID`.
 
 ### Database access (`DatabaseManager`)
 
@@ -99,7 +99,7 @@ Schema and seed data live in `src/main/resources/db/`. Use `schema.sql` for SQLi
 
 `core/forceManager/ForceRepository` is the JDBC data layer for `FORCES`, `DELEGATES`, `FORCE_TAGS`, and `TERRITORIES`. It performs multi-row changes in transactions and returns immutable `Force` data to the command layer. `FORCES` stores member count, invite information, and a Unix-epoch freeze-until value (`0` means not frozen). The database enforces unique acronyms, names, map colors, tags, territories, and delegate Discord IDs; delegate records also mark which member is the force leader.
 
-`features/forcesCommand/ForcesCommandController` registers `/forces create`, `/forces delete`, `/forces view`, and the `/forces update` subcommands for force information, color, leadership, delegates, member count, invite information, freeze duration, tags, and territories. It checks that commands run in the configured server and applies Cabinet, Cartography, Developer, or force-member permissions before calling the repository. Developer staff can use every management command; force delegates can update their force's color, member count, and invite information. `ForceEmbedView` handles force listing and detail presentation. SAR parentage and change history are not represented in the schema and remain out of scope.
+`features/forcesCommand/ForcesCommandController` registers `/forces create`, `/forces delete`, `/forces view`, and the `/forces update` subcommands for force information, color, leadership, delegates, member count, invite information, freeze duration, tags, and territories. It checks that commands run in the configured server and applies Cabinet, Cartography, Developer, or force-member permissions before calling the repository. Developer staff can use every management command; force delegates can update their force's color, member count, and invite information. `ForceRoleSynchronizer` derives the global Delegate and Nation Leader Discord roles from `DELEGATES`, reconciles recorded force members at startup, and applies role changes after delegate/leader mutations. The database remains authoritative if Discord role updates fail. `ForceEmbedView` handles force listing and detail presentation. SAR parentage and change history are not represented in the schema and remain out of scope.
 
 ### Feature modules
 

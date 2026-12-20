@@ -12,7 +12,7 @@ class ForcesCommandControllerTest {
 
 	@Test
 	void commandSetup_shouldRegisterExpectedForceManagementGroups() {
-		ForcesCommandController controller = new ForcesCommandController(null, new ForceEmbedView());
+		ForcesCommandController controller = new ForcesCommandController(null, new ForceEmbedView(), null);
 		SlashCommandData command = controller.getCommandSetup();
 
 		assertEquals("forces", command.getName());

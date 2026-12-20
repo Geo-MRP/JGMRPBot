@@ -2,6 +2,7 @@
 
 package com.gmrp.JGMRPBot.features.forcesCommand;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -35,11 +36,14 @@ public class ForcesCommandController extends ListenerAdapter implements SlashCom
 
 	private final DatabaseManager databaseManager;
 	private final ForceRepository forceRepository;
+	private final ForceRoleSynchronizer roleSynchronizer;
 	private final ForceEmbedView view;
 
-	public ForcesCommandController(DatabaseManager databaseManager, ForceEmbedView view) {
+	public ForcesCommandController(DatabaseManager databaseManager, ForceEmbedView view,
+			ForceRoleSynchronizer roleSynchronizer) {
 		this.databaseManager = databaseManager;
 		this.forceRepository = new ForceRepository(databaseManager);
+		this.roleSynchronizer = roleSynchronizer;
 		this.view = view;
 	}
 
@@ -123,6 +127,7 @@ public class ForcesCommandController extends ListenerAdapter implements SlashCom
 		Force force = forceRepository.createForce(optionString(event, "force-acronym"),
 				optionString(event, "force-name"), optionString(event, "map-color"), inviteInfo, memberCount,
 				leader.getId());
+		roleSynchronizer.synchronizeMembers(event.getGuild(), List.of(leader.getId()));
 		replyPrivate(event, "Created **" + force.name() + " [" + force.acronym() + "]** with " + leader.getAsMention()
 				+ " as its leader.");
 	}
@@ -130,7 +135,9 @@ public class ForcesCommandController extends ListenerAdapter implements SlashCom
 	private void deleteForce(SlashCommandInteractionEvent event) throws DatabaseManagerException {
 		requireStaff(event);
 		Force force = requireForce(optionString(event, "force"));
+		List<String> affectedMembers = force.delegates().stream().map(delegate -> delegate.discordId()).toList();
 		forceRepository.deleteForce(force.id());
+		roleSynchronizer.synchronizeMembers(event.getGuild(), affectedMembers);
 		replyPrivate(event,
 				"Deleted **" + force.name() + " [" + force.acronym() + "]** and its delegates, tags, and territories.");
 	}
@@ -174,6 +181,12 @@ public class ForcesCommandController extends ListenerAdapter implements SlashCom
 		}
 		boolean removePrevious = event.getOption("remove-previous-leader", false, OptionMapping::getAsBoolean);
 		forceRepository.transferLeadership(force.id(), newLeader.getId(), removePrevious);
+		List<String> affectedMembers = new ArrayList<>();
+		if (force.getLeaderDiscordId() != null) {
+			affectedMembers.add(force.getLeaderDiscordId());
+		}
+		affectedMembers.add(newLeader.getId());
+		roleSynchronizer.synchronizeMembers(event.getGuild(), affectedMembers);
 		replyPrivate(event,
 				"Transferred leadership of **" + force.acronym() + "** to " + newLeader.getAsMention() + ".");
 	}
@@ -184,6 +197,14 @@ public class ForcesCommandController extends ListenerAdapter implements SlashCom
 		Member newDelegate = event.getOption("new-delegate", OptionMapping::getAsMember);
 		forceRepository.updateDelegate(force.id(), oldDelegate == null ? null : oldDelegate.getId(),
 				newDelegate == null ? null : newDelegate.getId());
+		List<String> affectedMembers = new ArrayList<>();
+		if (oldDelegate != null) {
+			affectedMembers.add(oldDelegate.getId());
+		}
+		if (newDelegate != null) {
+			affectedMembers.add(newDelegate.getId());
+		}
+		roleSynchronizer.synchronizeMembers(event.getGuild(), affectedMembers);
 		replyPrivate(event, "Updated delegates for **" + force.acronym() + "**.");
 	}
 

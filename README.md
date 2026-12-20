@@ -97,19 +97,21 @@ export DB_PASSWORD=<your_db_password>
 For an existing Oracle schema with a `CONFIG` table, apply
 `src/main/resources/db/schema-oracle.sql` once and then
 `src/main/resources/db/seed-oracle.sql`. Replace the placeholder role IDs in
-`CONFIG` with the GMRP server's Cabinet, Cartography, and Developer role IDs
-before using `/forces` management commands.
+`CONFIG` with the GMRP server's Cabinet, Cartography, Developer, Nation Leader,
+and Delegate role IDs before using `/forces` commands.
 
 If the database already has the earlier force schema, apply the matching
 one-time migration from `src/main/resources/db/migrations/` before starting the
 updated bot. Existing forces receive a member count of `0`, invite information
-of `Not provided`, and an unfrozen status.
+of `Not provided`, and an unfrozen status. Rerun the matching seed script to add
+new role config keys; its insert-only behavior preserves existing config values.
 
 ### Force Registry
 
 The `/forces` command lists forces or shows one force's details. Cabinet,
-Cartography, and Developer role IDs are read from `CONFIG` (`CABINET_ROLE_ID`,
-`CARTO_ROLE_ID`, and `DEV_ROLE_ID`). Management includes creating/deleting
+Cartography, Developer, Nation Leader, and Delegate role IDs are read from
+`CONFIG` (`CABINET_ROLE_ID`, `CARTO_ROLE_ID`, `DEV_ROLE_ID`,
+`NATION_LEADER_ROLE_ID`, and `DELEGATE_ROLE_ID`). Management includes creating/deleting
 forces, updating names, acronyms, colors, member counts, invite information, and
 freeze duration, managing delegates and leadership, and adding/removing tags and
 territories. Force leaders can manage their own force; delegates can update
@@ -122,6 +124,12 @@ guild's command list before registering the command definitions in the current
 code. This does not remove commands owned by another Discord application (for
 example, the Legacy GMRP bot); those must be removed from that application's
 registration or integration separately.
+
+Force delegate and leader roles are synchronized from the `DELEGATES` table at
+startup and after delegate, leadership, creation, and deletion changes. If a
+member is temporarily absent or Discord rejects a role update, the database
+remains authoritative. Role changes are logged, and currently recorded members
+are reconciled again at startup.
 
 SAR parentage and change history are not represented in this schema and are not
 implemented. The screenshots are schema examples; they are not inserted as seed
