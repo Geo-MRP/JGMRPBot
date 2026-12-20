@@ -66,6 +66,7 @@ touch data/database.db
 sqlite3 data/database.db < src/main/resources/db/schema.sql
 sqlite3 data/database.db < src/main/resources/db/seed.sql
 ```
+The SQLite schema creates the force registry tables as well as `CONFIG`.
 And finally configure the environment variables to point to that SQLite DB:
 ```bash
 export DB_TYPE=SQLite
@@ -80,9 +81,9 @@ export DB_PASSWORD=<your_db_password>
 export DB_CONNECT_STRING=<your_oracle_connection_string>
 ```
 
-To use PostgreSQL, create a database and apply the shared schema and seed data (replace the connection details as needed):
+To use PostgreSQL, create a database and apply its schema and seed data (replace the connection details as needed):
 ```bash
-psql -h localhost -U <your_db_username> -d jgmrp -f src/main/resources/db/schema.sql
+psql -h localhost -U <your_db_username> -d jgmrp -f src/main/resources/db/schema-postgresql.sql
 psql -h localhost -U <your_db_username> -d jgmrp -f src/main/resources/db/seed.sql
 ```
 Then configure the PostgreSQL connection:
@@ -92,6 +93,33 @@ export DB_URL=jdbc:postgresql://localhost:5432/jgmrp
 export DB_USER=<your_db_username>
 export DB_PASSWORD=<your_db_password>
 ```
+
+For an existing Oracle schema with a `CONFIG` table, apply
+`src/main/resources/db/schema-oracle.sql` once and then
+`src/main/resources/db/seed-oracle.sql`. Replace the placeholder role IDs in
+`CONFIG` with the GMRP server's Cabinet, Cartography, and Developer role IDs
+before using `/forces` management commands.
+
+If the database already has the earlier force schema, apply the matching
+one-time migration from `src/main/resources/db/migrations/` before starting the
+updated bot. Existing forces receive a member count of `0`, invite information
+of `Not provided`, and an unfrozen status.
+
+### Force Registry
+
+The `/forces` command lists forces or shows one force's details. Cabinet,
+Cartography, and Developer role IDs are read from `CONFIG` (`CABINET_ROLE_ID`,
+`CARTO_ROLE_ID`, and `DEV_ROLE_ID`). Management includes creating/deleting
+forces, updating names, acronyms, colors, member counts, invite information, and
+freeze duration, managing delegates and leadership, and adding/removing tags and
+territories. Force leaders can manage their own force; delegates can update
+their force's color, member count, and invite information. Cabinet, Cartography,
+and Developer staff can use every management command. Acronyms, names, map colors, tags,
+territories, and delegate Discord IDs are unique.
+
+SAR parentage and change history are not represented in this schema and are not
+implemented. The screenshots are schema examples; they are not inserted as seed
+records.
 
 ### Running the Bot
 

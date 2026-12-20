@@ -34,7 +34,8 @@ public class DatabaseManagerOracle implements DatabaseManager {
 		}
 	}
 
-	private Connection getConnection() throws DatabaseManagerException {
+	@Override
+	public Connection openConnection() throws DatabaseManagerException {
 		try {
 			LOGGER.trace("Attempting to get Oracle database connection");
 			Connection conn = oraclePool.getConnection();
@@ -49,7 +50,7 @@ public class DatabaseManagerOracle implements DatabaseManager {
 	@Override
 	public boolean testConnection() {
 		LOGGER.info("Testing Oracle database connection");
-		try (Connection conn = getConnection();
+		try (Connection conn = openConnection();
 				Statement statement = conn.createStatement();
 				ResultSet resultSet = statement.executeQuery("SELECT 1 FROM DUAL")) {
 
@@ -86,7 +87,7 @@ public class DatabaseManagerOracle implements DatabaseManager {
 	@Override
 	public String getConfigKey(String key) throws DatabaseManagerException {
 		LOGGER.debug("Retrieving config value for key: {}", key);
-		try (Connection connection = this.getConnection();
+		try (Connection connection = this.openConnection();
 				PreparedStatement preparedStatement = connection
 						.prepareStatement("SELECT CONFIG_VALUE FROM CONFIG WHERE CONFIG_KEY = ?")) {
 			preparedStatement.setString(1, key);

@@ -2,6 +2,8 @@
 
 package com.gmrp.JGMRPBot.core.databaseManager;
 
+import java.sql.Connection;
+
 import com.gmrp.JGMRPBot.core.databaseManager.exception.DatabaseManagerException;
 
 /**
@@ -14,6 +16,12 @@ public interface DatabaseManager extends AutoCloseable {
 	 * Simple connectivity check. Useful at startup or in tests.
 	 */
 	boolean testConnection();
+
+	/**
+	 * Opens a database connection for a repository operation. The caller owns the
+	 * returned connection and must close it.
+	 */
+	Connection openConnection() throws DatabaseManagerException;
 
 	/**
 	 * Releases any resources (e.g. Oracle connection pool). No-op for PostgreSQL
