@@ -117,6 +117,12 @@ their force's color, member count, and invite information. Cabinet, Cartography,
 and Developer staff can use every management command. Acronyms, names, map colors, tags,
 territories, and delegate Discord IDs are unique.
 
+At startup, the bot clears its own global commands and the configured GMRP
+guild's command list before registering the command definitions in the current
+code. This does not remove commands owned by another Discord application (for
+example, the Legacy GMRP bot); those must be removed from that application's
+registration or integration separately.
+
 SAR parentage and change history are not represented in this schema and are not
 implemented. The screenshots are schema examples; they are not inserted as seed
 records.

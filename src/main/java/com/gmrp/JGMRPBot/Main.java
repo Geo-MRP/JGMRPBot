@@ -77,7 +77,7 @@ public class Main {
 				throw new RuntimeException("Guild ID not found in the database");
 			}
 
-			pushCommandsToGuild(guild);
+			pushCommandsToGuild(jda, guild);
 		} catch (InterruptedException e) {
 			LOGGER.error("JDA instance interrupted", e);
 			Thread.currentThread().interrupt();
@@ -144,12 +144,38 @@ public class Main {
 		LOGGER.debug("Added {} event listeners", eventListeners.size());
 	}
 
-	private void pushCommandsToGuild(Guild guild) {
+	private void pushCommandsToGuild(JDA jda, Guild guild) {
 		List<SlashCommandData> commandSetups = new ArrayList<>(slashCommands.size());
 		for (SlashCommandController controller : slashCommands) {
 			commandSetups.add(controller.getCommandSetup());
 		}
 
-		guild.updateCommands().addCommands(commandSetups).queue();
+		jda.updateCommands().queue(
+				globalCommands -> {
+					LOGGER.info("Removed {} stale global application commands", globalCommands.size());
+					clearGuildCommandsBeforePublish(guild, commandSetups);
+				},
+				failure -> {
+					LOGGER.error("Failed to clear global application commands", failure);
+					clearGuildCommandsBeforePublish(guild, commandSetups);
+				});
+	}
+
+	private void clearGuildCommandsBeforePublish(Guild guild, List<SlashCommandData> commandSetups) {
+		guild.updateCommands().queue(
+				guildCommands -> {
+					LOGGER.info("Removed {} stale guild commands from {}", guildCommands.size(), guild.getName());
+					publishCommandsToGuild(guild, commandSetups);
+				},
+				failure -> {
+					LOGGER.error("Failed to clear guild commands from {}", guild.getName(), failure);
+					publishCommandsToGuild(guild, commandSetups);
+				});
+	}
+
+	private void publishCommandsToGuild(Guild guild, List<SlashCommandData> commandSetups) {
+		guild.updateCommands().addCommands(commandSetups).queue(
+				commands -> LOGGER.info("Published {} current guild commands to {}", commands.size(), guild.getName()),
+				failure -> LOGGER.error("Failed to publish current guild commands to {}", guild.getName(), failure));
 	}
 }

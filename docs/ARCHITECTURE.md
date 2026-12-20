@@ -62,7 +62,7 @@ com.gmrp.JGMRPBot
 4. Register every controller as a JDA event listener.
 5. Build the JDA instance and wait until it is ready.
 6. Set the bot avatar URL on `BotEmbedBuilder` (used for consistent footers).
-7. Collect all `SlashCommandData` from the command controllers and register them on the target guild (guild ID comes from the database).
+7. Clear this application's global commands and the configured guild's existing commands, then register the current `SlashCommandData` set on that guild. Other guilds and commands owned by separate Discord applications are not changed.
 
 ## Key components
 
