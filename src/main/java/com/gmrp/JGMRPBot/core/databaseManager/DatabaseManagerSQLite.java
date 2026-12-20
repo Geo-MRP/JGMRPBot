@@ -29,11 +29,24 @@ public class DatabaseManagerSQLite implements DatabaseManager {
 		LOGGER.debug("DatabaseManagerSQLite initialized with custom SQLite path: {}", sqlitePath);
 	}
 
-	private Connection getConnection() throws DatabaseManagerException {
+	@Override
+	public Connection openConnection() throws DatabaseManagerException {
+		Connection connection = null;
 		try {
 			LOGGER.trace("Attempting to get database connection");
-			return java.sql.DriverManager.getConnection(sqliteUrl);
+			connection = java.sql.DriverManager.getConnection(sqliteUrl);
+			try (Statement statement = connection.createStatement()) {
+				statement.execute("PRAGMA foreign_keys = ON");
+			}
+			return connection;
 		} catch (SQLException e) {
+			if (connection != null) {
+				try {
+					connection.close();
+				} catch (SQLException closeException) {
+					e.addSuppressed(closeException);
+				}
+			}
 			LOGGER.error("Failed to connect to SQLite database at URL: {}", sqliteUrl, e);
 			throw new DatabaseManagerException("Failed to connect to SQLite database", e);
 		}
@@ -42,7 +55,7 @@ public class DatabaseManagerSQLite implements DatabaseManager {
 	@Override
 	public boolean testConnection() {
 		LOGGER.info("Testing SQLite database connection");
-		try (Connection conn = getConnection();
+		try (Connection conn = openConnection();
 				Statement stmt = conn.createStatement();
 				ResultSet rs = stmt.executeQuery("SELECT 1")) {
 
@@ -66,7 +79,7 @@ public class DatabaseManagerSQLite implements DatabaseManager {
 	@Override
 	public String getConfigKey(String key) throws DatabaseManagerException {
 		LOGGER.debug("Retrieving config value for key: {}", key);
-		try (Connection connection = this.getConnection();
+		try (Connection connection = this.openConnection();
 				PreparedStatement preparedStatement = connection
 						.prepareStatement("SELECT CONFIG_VALUE FROM CONFIG WHERE CONFIG_KEY = ?")) {
 			preparedStatement.setString(1, key);

@@ -12,6 +12,8 @@ import com.gmrp.JGMRPBot.core.gitManager.exception.GitManagerException;
 import com.gmrp.JGMRPBot.features.moderation.botBait.BotBaitEventController;
 import com.gmrp.JGMRPBot.features.aboutCommand.AboutCommandController;
 import com.gmrp.JGMRPBot.features.helpCommand.HelpCommandController;
+import com.gmrp.JGMRPBot.features.forcesCommand.ForceEmbedView;
+import com.gmrp.JGMRPBot.features.forcesCommand.ForcesCommandController;
 import com.gmrp.JGMRPBot.features.moderation.botBait.BotBaitView;
 import com.gmrp.JGMRPBot.features.aboutCommand.AboutEmbedView;
 import com.gmrp.JGMRPBot.features.aboutCommand.VersionReader;
@@ -122,6 +124,9 @@ public class Main {
 
 		HelpEmbedView helpEmbedView = new HelpEmbedView();
 		slashCommands.add(new HelpCommandController(helpEmbedView));
+
+		ForceEmbedView forceEmbedView = new ForceEmbedView();
+		slashCommands.add(new ForcesCommandController(databaseManager, forceEmbedView));
 
 		for (SlashCommandController controller : slashCommands) {
 			builder.addEventListeners(controller); // Tell JDA to listen to them

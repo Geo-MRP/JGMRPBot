@@ -24,47 +24,41 @@ The bot currently supports two kinds of feature modules:
 | Event Listeners | `EventListenerController` | Listen for Discord events | Bot-bait honeypot |
 
 ## Package structure
-```
-com.GMRP
-├── Main.java                               # Sets up the MVCs
-├── BotConfig.java                          # Singleton that reads ENV vars
-├── core/                                   # Model
-│   ├── databaseManager/                        # Database Core
-│   │   ├── IDatabaseManager.java                   # Database Management Interface
-│   │   ├── DatabaseManagerFactory.java             # Database Manager Factory
-│   │   ├── DatabaseManagerOracle.java              # Oracle Database Implementation
-│   │   ├── DatabaseManagerSQLite.java              # SQLite Database Implementation
-│   │   └── exception/                              # Database exceptions
-│   │       └── DatabaseManagerException.java       # Base exception
-│   └── gitManager/                             # Git Core
-│       └── GitManager.java                         # Git Management
-├── features/                               # View + Controller
-│   ├── IEventListenerController.java           # Interface for event listeners
-│   ├── ISlashCommandController.java            # Interface for Slash Commands
-│   ├── aboutCommand/                           # Bot Info Slash Command
-│   │   ├── AboutCommandController.java             # Controller
-│   │   ├── AboutEmbedView.java                     # View
-│   │   └── VersionReader.java                      # Utility
-│   ├── helpCommand/                            # Help Slash Command
-│   │   ├── HelpCommandController.java              # Controller
-│   │   └── HelpEmbedView.java                      # View
-│   └── moderation/                             # Moderation Feature Group
-│       └── botBait/                                # Bot Bait Honeypot Event Listener
-│           ├── BotBaitEventController.java             # Controller
-│           └── BotBaitView.java                        # View
-└── views/                                  # Views
-    └── shared/                                 # Shared Views
-        └── BotEmbedBuilder.java                    # Shared Embed Styling
+
+```text
+com.gmrp.JGMRPBot
+├── Main.java
+├── BotConfig.java
+├── core/
+│   ├── databaseManager/
+│   │   ├── DatabaseManager.java
+│   │   ├── DatabaseManagerFactory.java
+│   │   ├── DatabaseManagerSQLite.java
+│   │   ├── DatabaseManagerPostgreSQL.java
+│   │   └── DatabaseManagerOracle.java
+│   ├── forceManager/
+│   │   ├── Force.java
+│   │   ├── ForceDelegate.java
+│   │   └── ForceRepository.java
+│   └── gitManager/
+├── features/
+│   ├── SlashCommandController.java
+│   ├── EventListenerController.java
+│   ├── aboutCommand/
+│   ├── helpCommand/
+│   ├── forcesCommand/
+│   │   ├── ForcesCommandController.java
+│   │   └── ForceEmbedView.java
+│   └── moderation/botBait/
+└── views/shared/BotEmbedBuilder.java
 ```
 
 ## Startup flow (`Main`)
 
 1. `BotConfig.init()` – loads environment variables (token, DB settings, etc.).
-2. Create Core Models:
-    - `GitManager` (repository info)
-    - `DatabaseManager` (connection pool / SQLite)
-        - With a shutdown hook to close the pool.
-3. Instantiate feature modules (controllers + views).
+2. Create `GitManager` and the selected `DatabaseManager` implementation.
+   `Main` tests the database connection and installs a shutdown hook for cleanup.
+3. Instantiate feature modules (controllers + views), including the force repository-backed command controller.
 4. Register every controller as a JDA event listener.
 5. Build the JDA instance and wait until it is ready.
 6. Set the bot avatar URL on `BotEmbedBuilder` (used for consistent footers).
@@ -85,19 +79,27 @@ Singleton that reads configuration from environment variables:
 | `DB_CONNECT_STRING` | Oracle connection string |
 | `DB_URL` | PostgreSQL JDBC URL |
 
-Most runtime values that used to live in environment variables (owner ID, server ID, bait channel) are now stored in the `CONFIG` table and queried at runtime.
+Most runtime values that used to live in environment variables (owner ID, server ID, bait channel) are stored in the `CONFIG` table and queried at runtime. `/forces` authorization reads `CABINET_ROLE_ID`, `CARTO_ROLE_ID`, and `DEV_ROLE_ID` from `CONFIG`.
 
 ### Database access (`DatabaseManager`)
 
 Provides a single entry point for database access:
 
-- **`DatabaseManager`** – interface used by the rest of the app (`getConfigKey()`, `testConnection()`, `close()`).
+- **`DatabaseManager`** – interface used by the rest of the app (`getConfigKey()`, `openConnection()`, `testConnection()`, `close()`). Repository callers own and close connections returned by `openConnection()`.
 - **`DatabaseManagerOracle`**, **`DatabaseManagerPostgreSQL`**, and **`DatabaseManagerSQLite`** – concrete DB implementations.
 - **`DatabaseManagerFactory.create()`** – picks the implementation from `DB_TYPE` (Oracle, PostgreSQL, or SQLite).
 
+Oracle uses UCP pooling; PostgreSQL and SQLite open a connection per operation. `Main` currently logs a failed connectivity test but does not stop startup.
+
 Callers depend only on the interface. That means that new interface methods must be added to the interface and implemented by the concrete implementations.
 
-Schema and seed data live in `src/main/resources/db/`.
+Schema and seed data live in `src/main/resources/db/`. Use `schema.sql` for SQLite, `schema-postgresql.sql` for PostgreSQL, and `schema-oracle.sql` for an existing Oracle schema. The matching seed scripts add configuration defaults without replacing existing keys. Schema application is a deployment/setup step; the bot does not run migrations at startup.
+
+### Force registry
+
+`core/forceManager/ForceRepository` is the JDBC data layer for `FORCES`, `DELEGATES`, `FORCE_TAGS`, and `TERRITORIES`. It performs multi-row changes in transactions and returns immutable `Force` data to the command layer. `FORCES` stores member count, invite information, and a Unix-epoch freeze-until value (`0` means not frozen). The database enforces unique acronyms, names, map colors, tags, territories, and delegate Discord IDs; delegate records also mark which member is the force leader.
+
+`features/forcesCommand/ForcesCommandController` registers `/forces create`, `/forces delete`, `/forces view`, and the `/forces update` subcommands for force information, color, leadership, delegates, member count, invite information, freeze duration, tags, and territories. It checks that commands run in the configured server and applies Cabinet, Cartography, Developer, or force-member permissions before calling the repository. Developer staff can use every management command; force delegates can update their force's color, member count, and invite information. `ForceEmbedView` handles force listing and detail presentation. SAR parentage and change history are not represented in the schema and remain out of scope.
 
 ### Feature modules
 
@@ -110,7 +112,7 @@ Implement `SlashCommandController` (which extends JDA’s `EventListener`):
 3. Guard on the command name so multiple listeners don’t fight each other.
 4. Fetch any necessary data (DB, Git, etc.), build an embed via the View, and reply.
 
-Controllers receive their dependencies (View, IDatabaseManager, GitManager, …) via constructor injection.
+Controllers receive their dependencies (View, `DatabaseManager`, `GitManager`, …) via constructor injection.
 
 #### Event loops / moderation
 
@@ -147,7 +149,7 @@ These react to continuous events such as `MessageReceivedEvent`. The Bot-bait mo
 - **Constructor injection** – Controllers receive their collaborators; they do not look them up statically (except for the BotConfig singleton, for now).
 - **Thin controllers** – Business logic and Discord I/O stay in the controller; presentation stays in the view.
 - **Database as source of truth for runtime config** – Owner, server, bait channel, etc. live in the `CONFIG` table rather than environment variables.
-- **Fail fast at startup** – Missing critical config or a broken database connection should surface immediately.
+- **Surface startup problems** – Git initialization errors stop startup; a failed database connectivity check is currently logged and should be treated as an operational issue.
 - **Consistent embeds** – All user-facing embeds go through the shared builder so styling stays uniform.
 
 ## Future considerations

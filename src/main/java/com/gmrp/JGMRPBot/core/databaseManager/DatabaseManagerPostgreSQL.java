@@ -33,7 +33,8 @@ public class DatabaseManagerPostgreSQL implements DatabaseManager {
 		LOGGER.info("PostgreSQL Database Manager initialized");
 	}
 
-	private Connection getConnection() throws DatabaseManagerException {
+	@Override
+	public Connection openConnection() throws DatabaseManagerException {
 		try {
 			LOGGER.trace("Attempting to get PostgreSQL database connection");
 			return DriverManager.getConnection(url, user, password);
@@ -46,7 +47,7 @@ public class DatabaseManagerPostgreSQL implements DatabaseManager {
 	@Override
 	public boolean testConnection() {
 		LOGGER.info("Testing PostgreSQL database connection");
-		try (Connection connection = getConnection();
+		try (Connection connection = openConnection();
 				Statement statement = connection.createStatement();
 				ResultSet resultSet = statement.executeQuery("SELECT 1")) {
 			if (resultSet.next()) {
@@ -67,7 +68,7 @@ public class DatabaseManagerPostgreSQL implements DatabaseManager {
 	@Override
 	public String getConfigKey(String key) throws DatabaseManagerException {
 		LOGGER.debug("Retrieving config value for key: {}", key);
-		try (Connection connection = getConnection();
+		try (Connection connection = openConnection();
 				PreparedStatement preparedStatement = connection
 						.prepareStatement("SELECT CONFIG_VALUE FROM CONFIG WHERE CONFIG_KEY = ?")) {
 			preparedStatement.setString(1, key);
