@@ -3,6 +3,7 @@
 package com.gmrp.JGMRPBot;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 import com.gmrp.JGMRPBot.core.databaseManager.exception.DatabaseManagerException;
 import com.gmrp.JGMRPBot.core.databaseManager.DatabaseManagerFactory;
@@ -34,6 +35,8 @@ public class Main {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
 
+	private final Consumer<Thread> shutdownHookRegistrar;
+
 	private GitManager gitManager;
 	private DatabaseManager databaseManager;
 
@@ -42,11 +45,19 @@ public class Main {
 	private final List<SlashCommandController> slashCommands = new ArrayList<>();
 	private final List<EventListenerController> eventListeners = new ArrayList<>();
 
+	public Main() {
+		this(Runtime.getRuntime()::addShutdownHook);
+	}
+
+	Main(Consumer<Thread> shutdownHookRegistrar) {
+		this.shutdownHookRegistrar = shutdownHookRegistrar;
+	}
+
 	static void main(String[] args) {
 		new Main().start(args);
 	}
 
-	private void start(String[] args) {
+	void start(String[] args) {
 		BotConfig.init();
 		initGitManager();
 
@@ -108,7 +119,7 @@ public class Main {
 		} else {
 			LOGGER.debug("Connected to the database");
 		}
-		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+		shutdownHookRegistrar.accept(new Thread(() -> {
 			try {
 				databaseManager.close();
 				LOGGER.info("Database connection closed gracefully");
